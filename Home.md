@@ -1,15 +1,13 @@
 # NYC Data Science Academy Capstone Project: Predicting Healthcare Fraud
 
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/Fraud.jpg)
+
 According to the CDC, the United States spends over 3 trillion dollars per year on healthcare. At this scale, even minor inefficiencies can be costly. The National Health Care Anti-Fraud association estimates that at least 3% of spending is lost due to fraud, amounting to more than $68 billion in unnecessary costs per year. These costs are passed on the the customer. On an individual basis, American citizens paid an avearge of $11,172 in healthcare related expenses in 2018, indicating a loss of $330 per person, per year. As such, fraud detection is a major concern.
-
-
 
 
 ## Project Overview
 
 For my capstone project, I used machine learning to identify Medicare fraud using the Kaggle Healthcare Provider Fraud Detection Analysis dataset. The dataset includes multiple documents including 138k anonymized patient profiles, along with 40k inpatient and 500k claims records. Each provider is given a binary classification indicating if the institution was suspected of having committed fraud. My goal was to develop a high efficiency model for detecting new instances of fraud that minimizes the rate of false negatives.
-
-
 
 
 ## EDA
@@ -18,33 +16,45 @@ Exploratory data analysis demonstrates that 9% of outpatient service providers a
 
 Exploratory data analysis demonstrates that 9% of outpatient service providers are suspected of having committed Medicare fraud. For inpatient services, the problem is far worse (red): roughly 20% of providers are suspected of fraud.
 
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/Fig_FraudOverall.png)
+
 Unlike the previous data sets we examined which were essentially single flat files, the Medicare fraud data is essentially a relational database. Each provider serviced many patients. As a result, I had to engineer a variety of new features to distill various patterns into a into a single data field - one per provider. As such, it was important to test variety of calculations. I first looked at the distribution of treatment costs per patient, with the expectation that fraudulent providers might overcharge. Indeed, I found that the providers suspected of fraud had a higher mean, as well as several outlier charges in the outpatient group that exceed the highest values in the non-fraudulent provider group.
 
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/Fig_CostPP.png)
+
 I also found that the number of inpatient (left graph) and out patient (right graph) readmissions directly correlated with fraud (possibly fraudulent providers are in orange, non-suspected providers in blue), consistent with the idea that fraudulent providers might unnecessarily re-admit their patients.
+
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/FigPatientReAD.png)
 
 Interestingly, the incidence of readmittance scaled linearly with the overall number of patients, which seemed to suggest that re-admission was not a relevant predictor or fraud. However, once the number of patients exceeds a certain threshold, it becomes almost certain that fraud will occur (demonstrated below using SVM). This could potentially be due to high throughput providers anticipating that fraudulent charges will not be discovered given their large volume of claims. Irrespective of the reason, it seemed that these features should all be useful predictors.
 
 I also engineered several other fields including the type and frequency of chronic illnesses being treated, race, gender, and duration of hospital stay. All told, there were 39 fields that were initially used to train the models.
 
-
-
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/Fig_Charges_Month.png)
 
 ## Model testing
 
 I initially tested a support vector machine model, and conducted a grid search using linear, polynomial, or rbf kernel, and a range of penalty parameters. This demonstrated that a rather hard margin (C = 1000) was sufficient for category segregation, indicating that the fraudulent and non-fraudulent groups could be clearly separated for most predictors. In this example, repeated from above, the number of patients (x-axis) and hospital readmissions (y-axis) are strong predictors of fraud with a clear cutoff around the 100 patient cutoff.
 
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/SFM2.png)
+
 Ultimately, the SFM training and test scores were both closely correlated demonstrating a lack of overfitting, and a reasonable accuracy with R-squared values of 0.936 and 0.930, respectively. However, despite the high R-squared values, a confusion matrix showed that the minority class (Fraud) was only detected at 68% efficiency.
 
 To see I could further improve on the SVM model, I trained a gradient boosting model. Even before optimization, the XGB model yielded a better fit with R-squared values of 0.980 for the training data and 0.946 for the test data.
 
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/ModelComparison.png)
+
 However, despite the high R-squared values, a confusion matrix showed that the minority class (Fraud) was only detected at 68% efficiency.
+
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/conf_matrix.jpg)
 
 The low efficiency of the initial model is likely due to the low relative abundance of the Fraud class, suggesting that oversampling should be used to balance the training data. Accordingly, I used SMOTE to resample the data, then retrained the model. While SMOTE didn’t improve the R-squared value of the model, it reduced the false negative rate by a remarkable 73%. Under this model, 91.4% of fraudulent charger can be accurately identified.
 
-
-
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/conf_matrixFin.jpg)
 
 Over the course of optimizing the the XGB model, I tried removing apparently unnecessary feature such as chronic conditions like osteoporosis or stroke, and race-related patient information. Though only 12-16 features were of primary importance, it became clear that the low importance features are critical for reducing false negative calls. This observation offers insight into some of the more important criteria for identifying fraud.
+
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/XGboostFI_2.png)
 
 ## Conclusions
 
@@ -61,3 +71,5 @@ Our modeling suggest that insurers can fight insurance fraud by closely monitori
 - monthly total billing that exceeds threshold values
 - providers with excessive patient throughput
 - individuals who receive unusually high medical bills
+
+![](https://github.com/The1stMartian/NYCDSA_Capstone/blob/master/pix/Fig_savings.png)
